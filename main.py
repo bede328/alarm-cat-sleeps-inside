@@ -23,8 +23,15 @@ def main():
         out = "/output/entry.png"
     except OSError:
         out = "entry.png"
-    with open(out, "wb") as fh:
+    # Publish atomically: write a temp file in the same directory, flush it
+    # to disk, then rename over the target so a reader never sees a
+    # half-written image if the process dies mid-write.
+    tmp = out + ".tmp"
+    with open(tmp, "wb") as fh:
         fh.write(image)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, out)
 
 
 if __name__ == "__main__":
